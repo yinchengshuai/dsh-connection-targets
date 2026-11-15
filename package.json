@@ -1,0 +1,53 @@
+{
+  "name": "dsh-connection-targets",
+  "version": "1.0.0",
+  "description": "Connection target registry: servers, databases, and RDS login details for the agent, with credentials materialized as 0600 files.",
+  "license": "MIT",
+  "author": "yinchengshuai",
+  "type": "module",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "plugin",
+    "ssh",
+    "database",
+    "rds",
+    "credentials"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.3 <0.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yinchengshuai/dsh-connection-targets.git"
+  },
+  "homepage": "https://github.com/yinchengshuai/dsh-connection-targets#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}

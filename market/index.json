@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "title": {
+    "en": "yinch DSH plugins",
+    "zh": "yinch 的 DSH 插件"
+  },
+  "plugins": [
+    {
+      "name": "dsh-connection-targets",
+      "title": {
+        "en": "Connection targets",
+        "zh": "连接目标"
+      },
+      "description": {
+        "en": "Record servers, databases, and RDS endpoints once; the agent picks a target and receives its credentials as a 0600 file, never in the chat.",
+        "zh": "服务器、数据库与 RDS 只登记一次；会话选目标后拿到 0600 凭据文件，密码不进入对话。"
+      },
+      "icon": "icons/dsh-connection-targets.svg",
+      "author": "yinchengshuai",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1794741625,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.3 <0.3.0"
+          }
+        }
+      ],
+      "homepage": "https://github.com/yinchengshuai/dsh-connection-targets#readme",
+      "repository": {
+        "url": "https://github.com/yinchengshuai/dsh-connection-targets"
+      }
+    }
+  ]
+}

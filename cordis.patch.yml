@@ -1,0 +1,4 @@
+- insert:
+    - id: connection-targets
+      name: 'dsh-connection-targets'
+      config: {}
