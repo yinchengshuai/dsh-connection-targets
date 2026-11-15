@@ -43,6 +43,14 @@ next `targets_use` or panel read after one hour. Treat the file as a secret:
 the local user; the web route is owner-only and served over the authenticated
 `/api` channel.
 
+## Plugin market index
+
+- Index: <https://yinchengshuai.github.io/dsh-connection-targets/market/index.json>
+- In DSH: **Plugins → Experimental → Custom plugin index**, add that URL, then install from **Discover**.
+
+The index points at the Git commit; once the package is published to npm, switch
+`source` in `market/index.json` to `{ "type": "npm" }`.
+
 ## Install
 
 From npm, in a profile:

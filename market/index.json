@@ -22,7 +22,9 @@
           "version": "1.0.0",
           "publishTimestamp": 1794741625,
           "source": {
-            "type": "npm"
+            "type": "git",
+            "url": "https://github.com/yinchengshuai/dsh-connection-targets",
+            "commit": "bfc56f7d3a4067451d8d7ed36acfe200b2c20c33"
           },
           "engines": {
             "dsh": ">=0.2.2-rc.3 <0.3.0"
