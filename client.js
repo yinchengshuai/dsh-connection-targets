@@ -16,12 +16,12 @@ window.__ModuleLoader__.load({
     const h24 = (size) => size ?? 16
 
     const KINDS = {
-      ssh: { label: 'SSH', en: 'SSH', port: 22, database: false, jump: false },
-      mysql: { label: 'MySQL / RDS', en: 'MySQL / RDS', port: 3306, database: true, jump: true },
-      postgres: { label: 'PostgreSQL / RDS', en: 'PostgreSQL / RDS', port: 5432, database: true, jump: true },
-      redis: { label: 'Redis', en: 'Redis', port: 6379, database: false, jump: true },
-      mongodb: { label: 'MongoDB', en: 'MongoDB', port: 27017, database: true, jump: true },
-      sqlserver: { label: 'SQL Server', en: 'SQL Server', port: 1433, database: true, jump: true },
+      ssh: { label: 'SSH', badge: 'SSH', en: 'SSH', port: 22, database: false, jump: false },
+      mysql: { label: 'MySQL / RDS', badge: 'MySQL', en: 'MySQL / RDS', port: 3306, database: true, jump: true },
+      postgres: { label: 'PostgreSQL / RDS', badge: 'PG', en: 'PostgreSQL / RDS', port: 5432, database: true, jump: true },
+      redis: { label: 'Redis', badge: 'Redis', en: 'Redis', port: 6379, database: false, jump: true },
+      mongodb: { label: 'MongoDB', badge: 'Mongo', en: 'MongoDB', port: 27017, database: true, jump: true },
+      sqlserver: { label: 'SQL Server', badge: 'MSSQL', en: 'SQL Server', port: 1433, database: true, jump: true },
     }
     const KIND_ORDER = ['ssh', 'mysql', 'postgres', 'redis', 'mongodb', 'sqlserver']
 
@@ -81,6 +81,14 @@ window.__ModuleLoader__.load({
       sshpassMissing: '本机没有 sshpass，密码登录不可用；请安装 sshpass 或配置 SSH 公钥。',
       jumpHint: '跳板只登记关系，插件不建隧道；会话里用 ssh -J 或先取跳板凭据。',
       useHint: '给智能体用：targets_list → targets_use <id>，拿到 0600 凭据文件后再登录。',
+      pickPlaceholder: '搜索名称、地址或 id…',
+      pickEmpty: '还没有连接目标；先在「连接目标」面板登记一台服务器或数据库。',
+      pickNoResults: '没有匹配的连接目标',
+      pickNoSession: '当前会话还没有就绪，稍后再试一次。',
+      pickNoCommand: '宿主没有注册 /target 命令，请重载 DSH 后再试。',
+      pickFailed: '执行 /target 失败',
+      groupServers: '服务器',
+      groupDatabases: '数据库 / RDS',
       removeFailed: '删除失败：{message}',
       saveFailed: '保存失败：{message}',
       nameRequired: '名称和地址不能为空',
@@ -143,6 +151,14 @@ window.__ModuleLoader__.load({
       sshpassMissing: 'sshpass is not installed, so password login is unavailable; install sshpass or configure an SSH key.',
       jumpHint: 'The jump relationship is metadata only; the plugin opens no tunnel. Use ssh -J or materialize the jump target first.',
       useHint: 'For the agent: targets_list → targets_use <id>, then log in with the 0600 file.',
+      pickPlaceholder: 'Search name, address, or id…',
+      pickEmpty: 'No connection targets yet — record a server or database in the Targets panel first.',
+      pickNoResults: 'No matching targets',
+      pickNoSession: 'This session is not ready yet; try again in a moment.',
+      pickNoCommand: 'The host does not register a /target command; reload DSH and try again.',
+      pickFailed: 'Running /target failed',
+      groupServers: 'Servers',
+      groupDatabases: 'Databases & RDS',
       removeFailed: 'Delete failed: {message}',
       saveFailed: 'Save failed: {message}',
       nameRequired: 'Name and address are required',
@@ -219,6 +235,38 @@ window.__ModuleLoader__.load({
     const statusTone = target => (isSsh(target)
       ? target.lastError ? 'error' : target.checkedAt ? 'ok' : 'idle'
       : target.hasPassword ? 'ok' : 'idle')
+
+    /**
+     * One popupSelect row for one registry target. Badge carries the kind,
+     * detail carries the login address plus role and saved status, and the
+     * group keeps servers ahead of databases.
+     */
+    const targetOption = (target, t) => {
+      const kind = kindOf(target.kind)
+      const where = `${target.user || '—'}@${target.host}:${target.port}${target.database ? `/${target.database}` : ''}`
+      const status = isSsh(target)
+        ? target.lastError ? t('statusError') : target.checkedAt ? t('statusOk') : t('statusIdle')
+        : target.hasPassword ? t('passwordSaved') : t('passwordUnsaved')
+      const groupName = isSsh(target) ? 'servers' : 'databases'
+      return {
+        id: target.id,
+        label: target.name,
+        badge: kind.badge,
+        detail: [where, target.role, status, target.id].filter(part => typeof part === 'string' && part !== '').join(' · '),
+        group: { name: groupName, label: t(groupName === 'servers' ? 'groupServers' : 'groupDatabases') },
+      }
+    }
+
+    /** Map registry rows to picker options, servers first, then by name. */
+    const targetOptions = (targets, t) => targets
+      .filter(target => target !== null && typeof target === 'object' && typeof target.id === 'string')
+      .slice()
+      .sort((a, b) => {
+        const groupA = isSsh(a) ? 0 : 1
+        const groupB = isSsh(b) ? 0 : 1
+        return groupA - groupB || String(a.name).localeCompare(String(b.name))
+      })
+      .map(target => targetOption(target, t))
 
     const formatKb = (kb) => {
       if (!Number.isFinite(kb) || kb <= 0) return '—'
@@ -821,8 +869,39 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
+        const t = ctx.locale.bind(NS)
         ctx.effect(() => ctx.locale.register(NS, 'zh', ZH))
         ctx.effect(() => ctx.locale.register(NS, 'en', EN))
+        // The host registers `/target`; this decoration replaces its BARE
+        // invocation with a target picker. A pick submits `/target <id>`, so
+        // the host handler stays the single authority for the hand-off to the
+        // agent and for the argued form `/target <id or name>`.
+        ctx.inject(['commandUi', 'sessions'], (scope) => {
+          scope.effect(() => scope.commandUi.decorate({
+            name: 'target',
+            available: () => true,
+            ui: {
+              kind: 'popupSelect',
+              searchLabels: () => ({
+                placeholder: t('pickPlaceholder'),
+                empty: t('pickEmpty'),
+                noResults: t('pickNoResults'),
+              }),
+              options: async (_session, signal) => {
+                const data = await api(API, { method: 'GET', signal })
+                const targets = Array.isArray(data?.targets) ? data.targets : []
+                return targetOptions(targets, t)
+              },
+              onSelect: async (option, session) => {
+                const live = scope.sessions.binding(session.sessionId)?.session
+                if (live === undefined) throw new Error(t('pickNoSession'))
+                const result = await live.command(`/target ${option.id}`)
+                if (!result.ok) throw new Error(result.error?.message || t('pickFailed'))
+                if (result.value?.matched !== true) throw new Error(t('pickNoCommand'))
+              },
+            },
+          }), 'connection-targets: /target picker')
+        })
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action',
           id: 'connection-targets',

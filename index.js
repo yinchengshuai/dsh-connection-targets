@@ -333,8 +333,8 @@ export async function apply(ctx, config = {}) {
   } else {
     ctx.effect(() => commands.register({
       name: 'target',
-      description: '选择连接目标：/target 列出全部；/target <id 或名称> 选中并交给智能体',
-      input: { hint: '目标 id 或名称，例如 srv-xiancha-prod 或 生产' },
+      description: '选择连接目标：/target 打开目标选择器；/target <id 或名称> 直接选中并交给智能体',
+      input: { hint: '目标 id 或名称，例如 srv-xiancha-prod 或 生产；Web 端直接回车可打开选择器' },
       handler: async (invocation) => {
         const targets = await viewAll()
         const raw = invocation.rawInput.trim()
@@ -360,7 +360,7 @@ export async function apply(ctx, config = {}) {
           role: 'user',
           content: [{
             type: 'text',
-            text: `使用连接目标 ${target.id}（${target.name}）。先调用 targets_use 获取凭据文件，再按返回的用法登录；不要重复询问地址和密码。`,
+            text: `使用连接目标 ${target.id}（${target.name}，${target.user || '—'}@${target.host}:${target.port}${target.database ? `/${target.database}` : ''}）。先调用 targets_use 获取凭据文件，再按返回的用法登录；不要重复询问地址和密码。`,
           }],
           source: { kind: 'user' },
         })

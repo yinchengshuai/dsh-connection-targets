@@ -10,6 +10,8 @@ the agent decides which tool to use after reading the target.
 
 - **Panel** — “连接目标 / Connection targets” at the sidebar foot, just above
   Settings. Add, edit, remove, and (for SSH) refresh basic host information.
+- **Composer picker** — `/target` opens a searchable target list in the Web
+  composer; picking a row hands that target to the agent (see below).
 - **Kinds** — `ssh`, `mysql`, `postgres`, `redis`, `mongodb`, `sqlserver`.
   Database targets may name an SSH jump target; the relationship is stored as
   metadata and the plugin opens no tunnel.
@@ -26,10 +28,16 @@ the agent decides which tool to use after reading the target.
 
 ## Choosing a target in a conversation
 
-Type `/target` in the composer to list every recorded target; `/target <id or
-name>` (for example `/target 生产` or `/target orders`) selects the unique match
-and hands the choice to the agent: it calls `targets_use`, receives the 0600
-file, and continues with the login. Natural language works too — “use the
+Type `/target` in the Web composer: the command opens a picker that lists every
+recorded target — servers first, then databases — with the login address,
+purpose, and saved-credential state. Typing filters by name, address, or id, and
+choosing a row submits `/target <id>`, which hands the choice to the agent: it
+calls `targets_use`, receives the 0600 file, and continues with the login.
+
+`/target <id or name>` still selects directly (for example `/target 生产` or
+`/target orders`); an ambiguous name answers with the matching ids so you can
+retype one. Clients without the picker — the CLI, for instance — get the same
+catalog as text from a bare `/target`. Natural language works too — “use the
 production server”, “connect to the orders RDS” — the agent then calls
 `targets_list` itself.
 
